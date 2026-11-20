@@ -16,6 +16,9 @@
 
 - `RUGIX_LOG_FORMAT=full` adds timestamps and span fields to log output.
   Colors follow the `NO_COLOR` and `CLICOLOR` conventions.
+- Support external template repositories in `init`, both git repos and local
+  directories.
+- Replace the bundled `templates.toml` manifest with `rugix-templates.toml`.
 
 ## Version 0.9.6
 
