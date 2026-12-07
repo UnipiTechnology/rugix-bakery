@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::config::images::{Filesystem, ImageLayout, SquashfsOptions};
 use crate::BakeryResult;
 use reportify::{bail, whatever, ResultExt};
-use rugix_common::disk::PartitionTable;
+use rugix_disk::PartitionTable;
 use sidex::types::Str;
 use tempfile::TempDir;
 
@@ -54,7 +54,7 @@ fn populate_partitions(
             // partitions: nothing to populate for `core/assemble-disk`.
             continue;
         };
-        let capacity = table.blocks_to_bytes(partition.size).into_raw();
+        let capacity = table.blocks_to_bytes(partition.size).get();
         if capacity == 0 {
             bail!("partition {} has no capacity", partition.number);
         }
@@ -166,8 +166,9 @@ fn join_options(options: Option<&[Str]>) -> BakeryResult<String> {
 mod tests {
     use super::*;
     use crate::config::images::{ImagePartition, PartitionTableType};
-    use rugix_common::disk::gpt::gpt_types;
-    use rugix_common::disk::{DiskId, NumBlocks, Partition};
+    use byte_calc::NumBlocks;
+    use rugix_disk::gpt::gpt_types;
+    use rugix_disk::{DiskId, Partition};
 
     /// A layout partition with an optional filesystem.
     fn partition_spec(filesystem: Option<Filesystem>) -> ImagePartition {
@@ -193,12 +194,12 @@ mod tests {
     /// An empty GPT table with `count` GPT linux partitions, one per number starting at
     /// 1.
     fn test_table(count: u8) -> PartitionTable {
-        let mut table = PartitionTable::new(DiskId::random_gpt(), NumBlocks::from_raw(1 << 16));
+        let mut table = PartitionTable::new(DiskId::random_gpt(), NumBlocks::new(1 << 16));
         table.partitions = (1..=count)
             .map(|number| Partition {
                 number,
-                start: NumBlocks::from_raw(2048 * u64::from(number)),
-                size: NumBlocks::from_raw(2048),
+                start: NumBlocks::new(2048 * u64::from(number)),
+                size: NumBlocks::new(2048),
                 ty: gpt_types::LINUX,
                 name: None,
                 gpt_id: None,
@@ -261,7 +262,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let layout = layout_with(vec![partition_spec(Some(Filesystem::Fat32))]);
         let mut table = test_table(1);
-        table.partitions[0].size = NumBlocks::from_raw(0);
+        table.partitions[0].size = NumBlocks::new(0);
         let roots = temp.path().join("roots");
         let outputs = temp.path().join("outputs");
         assert!(populate_partitions(&layout, &table, &roots, &outputs, 0).is_err());

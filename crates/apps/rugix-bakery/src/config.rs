@@ -123,7 +123,8 @@ pub fn parse_config<T>(config: &str) -> BakeryResult<T>
 where
     T: DeserializeOwned,
 {
-    toml::from_str(&config).whatever("unable to parse configuration file")
+    toml::from_str(&config)
+        .whatever_with(|error| format!("unable to parse configuration file: {error}"))
 }
 
 /// Load a configuration of type `T` from the provided path.
